@@ -1,7 +1,15 @@
-from fastapi import FastAPI #importar clase
+from fastapi import FastAPI, status #importar clase
+from pydantic import BaseModel, Field #importar clase para definir modelo de datos
 
 app = FastAPI() #instanciar clase
 libros = [] #lista vacía para almacenar libros
+
+class LibroEntrada(BaseModel): #definir modelo de datos para libro de entrada
+    titulo: str = Field(min_length=3, max_length=100) #definir campo titulo con con longitud mínima y máxima
+    autor: str = Field(min_length=3, max_length=60) #definir campo autor con con longitud mínima y máxima
+    anio: int = Field(ge=1000, le=2100) #definir campo año de publicación 
+    disponible: bool = Field(default=True) #definir campo disponible con valor por defecto True 
+
 
 @app.get("/") #definir ruta
 def inicio(): #función que se ejecuta al acceder a la ruta
@@ -10,3 +18,10 @@ def inicio(): #función que se ejecuta al acceder a la ruta
 @app.get("/libros") #definir ruta
 def listar_libros(): #función que se ejecuta al acceder a la ruta, atiende a esa solicitud
     return libros #devolver lista de libros en formato JSON
+
+@app.post("/libros", status_code=status.HTTP_201_CREATED) #definir ruta y código de estado
+def crear_libro(libro: LibroEntrada): #función que se ejecuta al acceder a la ruta, recibe un libro de entrada
+    nuevo_libro = libro.model_dump() #convertir libro de entrada a diccionario
+    nuevo_libro["id"] = len(libros) + 1 #asignar id al libro
+    libros.append(nuevo_libro) #agregar libro a la lista de libros
+    return nuevo_libro #devolver libro creado en formato JSON
