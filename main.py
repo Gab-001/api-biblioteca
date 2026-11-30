@@ -25,3 +25,10 @@ def crear_libro(libro: LibroEntrada): #función que se ejecuta al acceder a la r
     nuevo_libro["id"] = len(libros) + 1 #asignar id al libro
     libros.append(nuevo_libro) #agregar libro a la lista de libros
     return nuevo_libro #devolver libro creado en formato JSON
+
+@app.get("/libros/{id}") #definir ruta con parámetro id
+def obtener_libro(id: int): #función que se ejecuta al acceder a la ruta, recibe un id de libro
+    for libro in libros: #recorrer lista de libros
+        if libro["id"] == id: #si el id del libro coincide con el id recibido
+            return libro #devolver libro en formato JSON
+    
