@@ -40,3 +40,13 @@ def obtener_libro(id: int): #función que se ejecuta al acceder a la ruta, recib
     raise HTTPException(
         status_code=status.HTTP_404_NOT_FOUND,  #si no se encuentra el libro, devolver error 404
         detail="Libro no encontrado") 
+
+@app.delete("/libros/{id}", status_code=status.HTTP_204_NO_CONTENT) #definir ruta con parámetro id y código de estado
+def eliminar_libro(id: int): #función que se ejecuta al acceder a la ruta, recibe un id de libro
+    for libro in libros: #recorrer lista de libros
+        if libro["id"] == id: #si el id del libro coincide con el id recibido
+            libros.remove(libro) #eliminar libro de la lista de libros
+            return #devolver nada
+    raise HTTPException(
+        status_code=status.HTTP_404_NOT_FOUND,  #si no se encuentra el libro, devolver error 404
+        detail="Libro no encontrado")   
