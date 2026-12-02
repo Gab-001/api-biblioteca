@@ -1,5 +1,6 @@
 from fastapi import FastAPI, HTTPException, status  # importar clase
 from pydantic import BaseModel, Field  # importar clase para definir modelo de datos
+from typing import Optional  # importar clase para definir campos opcionales
 
 app = FastAPI()  # instanciar clase
 libros = []  # lista vacía para almacenar libros
@@ -24,9 +25,22 @@ def inicio():  # función que se ejecuta al acceder a la ruta
     return {"message": "API de la Biblioteca!"}  # devolver mensaje en formato JSON
 
 
-@app.get("/libros")  # definir ruta
-def listar_libros():  # función que se ejecuta al acceder a la ruta, atiende a esa solicitud
-    return libros  # devolver lista de libros en formato JSON
+@app.get("/libros")
+def listar_libros(
+    autor: Optional[str] = None,
+    disponible: Optional[bool] = None,
+):
+    resultado = libros
+
+    if autor is not None: # filtrar por autor, si fue indicado
+        resultado = [
+            libro for libro in resultado if libro["autor"].lower() == autor.lower()
+        ]
+
+    if disponible is not None:  # Filtrar por disponibilidad, si fue indicada
+        resultado = [libro for libro in resultado if libro["disponible"] == disponible]
+
+    return resultado
 
 
 @app.post(
@@ -80,14 +94,17 @@ def eliminar_libro(
         detail="Libro no encontrado",
     )
 
-@app.put("/libros/{id}") # definir ruta con parámetro id
-def actualizar_libro(id: int, datos: LibroEntrada): # función que se ejecuta al acceder a la ruta, recibe un id de libro y los datos del libro a actualizar
+
+@app.put("/libros/{id}")  # definir ruta con parámetro id
+def actualizar_libro(
+    id: int, datos: LibroEntrada
+):  # función que se ejecuta al acceder a la ruta, recibe un id de libro y los datos del libro a actualizar
     for libro in libros:
         if libro["id"] == id:
-            libro.update(datos.model_dump()) # actualizar libro con los datos recibidos
-            return libro # devolver libro actualizado en formato JSON
+            libro.update(datos.model_dump())  # actualizar libro con los datos recibidos
+            return libro  # devolver libro actualizado en formato JSON
 
-    raise HTTPException( 
+    raise HTTPException(
         status_code=status.HTTP_404_NOT_FOUND,
         detail="Libro no encontrado",
-    ) 
+    )
