@@ -19,6 +19,20 @@ class LibroEntrada(BaseModel):  # definir modelo de datos para libro de entrada
         default=True
     )  # definir campo disponible con valor por defecto True
 
+class LibroParcial(BaseModel):  # definir modelo de datos para libro parcial
+    titulo: Optional[str] = Field(
+        default=None, min_length=3, max_length=100
+    )  # definir campo titulo con con longitud mínima y máxima
+    autor: Optional[str] = Field(
+        default=None, min_length=3, max_length=60
+    )  # definir campo autor con con longitud mínima y máxima
+    anio: Optional[int] = Field(
+        default=None, ge=1000, le=2100
+    )  # definir campo año de publicación
+    disponible: Optional[bool] = Field(
+        default=None
+    )  # definir campo disponible con valor por defecto True
+
 
 @app.get("/")  # definir ruta
 def inicio():  # función que se ejecuta al acceder a la ruta
@@ -111,5 +125,27 @@ def actualizar_libro(
 
     raise HTTPException(
         status_code=status.HTTP_404_NOT_FOUND,
+        detail="Libro no encontrado",
+    )
+
+
+@app.patch("/libros/{id}")  # Definir ruta con parámetro id
+def actualizar_libro_parcial(id: int, datos: LibroParcial):
+
+    cambios = datos.model_dump(exclude_unset=True) # Convertir solamente los campos enviados a diccionario
+
+    if any(value is None for value in cambios.values()): # Verificar que no se hayan enviado valores nulos
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Los campos no pueden ser nulos",
+        )
+
+    for libro in libros: # Buscar el libro por su ID
+        if libro["id"] == id:
+            libro.update(cambios)  # Actualizar los campos recibidos
+            return libro  # Devolver el libro actualizado
+
+    raise HTTPException(
+        status_code=status.HTTP_404_NOT_FOUND,# Si no encontramos el libro, devolver 404
         detail="Libro no encontrado",
     )
