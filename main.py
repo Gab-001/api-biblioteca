@@ -79,3 +79,15 @@ def eliminar_libro(
         status_code=status.HTTP_404_NOT_FOUND,  # si no se encuentra el libro, devolver error 404
         detail="Libro no encontrado",
     )
+
+@app.put("/libros/{id}") # definir ruta con parámetro id
+def actualizar_libro(id: int, datos: LibroEntrada): # función que se ejecuta al acceder a la ruta, recibe un id de libro y los datos del libro a actualizar
+    for libro in libros:
+        if libro["id"] == id:
+            libro.update(datos.model_dump()) # actualizar libro con los datos recibidos
+            return libro # devolver libro actualizado en formato JSON
+
+    raise HTTPException( 
+        status_code=status.HTTP_404_NOT_FOUND,
+        detail="Libro no encontrado",
+    ) 
