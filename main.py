@@ -62,16 +62,38 @@ def listar_libros(
     return resultado
 
 
-@app.post(
-    "/libros", status_code=status.HTTP_201_CREATED
-)  # definir ruta y código de estado
+# @app.post(
+#     "/libros", status_code=status.HTTP_201_CREATED
+# )  # definir ruta y código de estado
+# def crear_libro(
+#     libro: LibroEntrada,
+# ):  # función que se ejecuta al acceder a la ruta, recibe un libro de entrada
+#     global siguiente_id  # indicar que se va a usar la variable global siguiente_id
+#     nuevo_libro = libro.model_dump()  # convertir libro de entrada a diccionario
+#     nuevo_libro["id"] = siguiente_id  # asignar id al libro
+
+#     siguiente_id += 1  # incrementar id para el siguiente libro
+
+#     libros.append(nuevo_libro)  # agregar libro a la lista de libros
+#     return nuevo_libro  # devolver libro creado en formato JSON
+
+@app.post("/libros", status_code=status.HTTP_201_CREATED)  # definir ruta y código de estado
 def crear_libro(
     libro: LibroEntrada,
 ):  # función que se ejecuta al acceder a la ruta, recibe un libro de entrada
     global siguiente_id  # indicar que se va a usar la variable global siguiente_id
+
+    for existente in libros:  # Verificar si el libro ya existe
+        if (
+            existente["titulo"].lower() == libro.titulo.lower()
+            and existente["autor"].lower() == libro.autor.lower()
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="El libro ya existe",
+            )
     nuevo_libro = libro.model_dump()  # convertir libro de entrada a diccionario
     nuevo_libro["id"] = siguiente_id  # asignar id al libro
-
     siguiente_id += 1  # incrementar id para el siguiente libro
 
     libros.append(nuevo_libro)  # agregar libro a la lista de libros
