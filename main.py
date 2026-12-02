@@ -29,6 +29,8 @@ def inicio():  # función que se ejecuta al acceder a la ruta
 def listar_libros(
     autor: Optional[str] = None,
     disponible: Optional[bool] = None,
+    desde: int = 0,
+    limite: int = 100,
 ):
     resultado = libros
 
@@ -39,6 +41,9 @@ def listar_libros(
 
     if disponible is not None:  # Filtrar por disponibilidad, si fue indicada
         resultado = [libro for libro in resultado if libro["disponible"] == disponible]
+
+    # Aplicar paginación
+    resultado = resultado[desde:desde + limite]
 
     return resultado
 
