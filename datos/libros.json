@@ -14,13 +14,6 @@
         "id": 3
     },
     {
-        "titulo": "Ficciones",
-        "autor": "Jorge Luis Borges",
-        "anio": 1944,
-        "disponible": true,
-        "id": 4
-    },
-    {
         "titulo": "Cien años de soledad",
         "autor": "Gabriel García Márquez",
         "anio": 1967,
@@ -61,5 +54,12 @@
         "anio": 1954,
         "disponible": true,
         "id": 12
+    },
+    {
+        "titulo": "1984",
+        "autor": "George Orwell",
+        "anio": 1949,
+        "disponible": true,
+        "id": 13
     }
 ]
