@@ -1,11 +1,36 @@
 from fastapi import FastAPI, HTTPException, status  # importar clase
 from pydantic import BaseModel, Field  # importar clase para definir modelo de datos
 from typing import Optional  # importar clase para definir campos opcionales
+import json  # importar módulo para trabajar con JSON
+from pathlib import Path  # importar clase para trabajar con rutas de archivos 
+
+RUTA_ARCHIVO = Path(__file__).resolve().parent / "datos" / "libros.json"  # definir ruta del archivo JSON   
+RUTA_CONTADOR = Path(__file__).resolve().parent / "datos" / "contador.json"  # definir ruta del archivo JSON para el contador   
 
 app = FastAPI()  # instanciar clase
 libros = []  # lista vacía para almacenar libros
 siguiente_id = 1  # variable para asignar id a los libros
 
+def guardar_libros():  # función para guardar libros en archivo JSON
+    RUTA_ARCHIVO.parent.mkdir(parents=True, exist_ok=True)  # crear carpeta si no existe    
+    with open(RUTA_ARCHIVO, "w", encoding="utf-8") as archivo:  # abrir archivo en modo escritura
+        json.dump(libros, archivo, ensure_ascii=False, indent=4)  # guardar libros en archivo JSON
+    with open(RUTA_CONTADOR, "w", encoding="utf-8") as archivo:  # abrir archivo en modo escritura
+        json.dump({"siguiente_id": siguiente_id}, archivo, ensure_ascii=False, indent=4)  # guardar contador en archivo JSON
+
+def cargar_libros():  # función para cargar libros desde archivo JSON
+    global libros, siguiente_id  # indicar que se van a usar las variables globales libros y siguiente_id
+    if RUTA_CONTADOR.exists():  # si el archivo de contador existe
+        with open(RUTA_CONTADOR, "r", encoding="utf-8") as archivo:  # abrir archivo en modo lectura
+            contador = json.load(archivo)  # cargar contador desde archivo JSON
+            siguiente_id = contador["siguiente_id"]  # asignar siguiente id desde el archivo
+    if RUTA_ARCHIVO.exists():  # si el archivo de libros existe
+        with open(RUTA_ARCHIVO, "r", encoding="utf-8") as archivo:  # abrir archivo en modo lectura
+            libros = json.load(archivo)  # cargar libros desde archivo JSON
+            if libros:  # si hay libros cargados
+                siguiente_id = max(libro["id"] for libro in libros) + 1  # asignar siguiente id al máximo id + 1
+
+cargar_libros()  # cargar libros desde archivo JSON al iniciar la aplicación
 
 class LibroEntrada(BaseModel):  # definir modelo de datos para libro de entrada
     titulo: str = Field(
@@ -97,6 +122,7 @@ def crear_libro(
     siguiente_id += 1  # incrementar id para el siguiente libro
 
     libros.append(nuevo_libro)  # agregar libro a la lista de libros
+    guardar_libros()  # guardar libros en archivo JSON
     return nuevo_libro  # devolver libro creado en formato JSON
 
 
@@ -129,6 +155,7 @@ def eliminar_libro(
     for libro in libros:  # recorrer lista de libros
         if libro["id"] == id:  # si el id del libro coincide con el id recibido
             libros.remove(libro)  # eliminar libro de la lista de libros
+            guardar_libros()  # guardar libros en archivo JSON
             return  # devolver nada
     raise HTTPException(
         status_code=status.HTTP_404_NOT_FOUND,  # si no se encuentra el libro, devolver error 404
@@ -143,6 +170,7 @@ def actualizar_libro(
     for libro in libros:
         if libro["id"] == id:
             libro.update(datos.model_dump())  # actualizar libro con los datos recibidos
+            guardar_libros()  # guardar libros en archivo JSON
             return libro  # devolver libro actualizado en formato JSON
 
     raise HTTPException(
@@ -165,6 +193,7 @@ def actualizar_libro_parcial(id: int, datos: LibroParcial):
     for libro in libros: # Buscar el libro por su ID
         if libro["id"] == id:
             libro.update(cambios)  # Actualizar los campos recibidos
+            guardar_libros()  # Guardar libros en archivo JSON
             return libro  # Devolver el libro actualizado
 
     raise HTTPException(
