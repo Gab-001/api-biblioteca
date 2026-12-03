@@ -1,8 +1,11 @@
 from fastapi import FastAPI, HTTPException, status  # importar clase
 from pydantic import BaseModel, Field  # importar clase para definir modelo de datos
 from typing import Optional  # importar clase para definir campos opcionales
-import json  # importar módulo para trabajar con JSON
+
 from pathlib import Path  # importar clase para trabajar con rutas de archivos 
+
+import json  # importar módulo para trabajar con JSON
+import unicodedata  # importar módulo para normalizar cadenas de texto
 
 RUTA_ARCHIVO = Path(__file__).resolve().parent / "datos" / "libros.json"  # definir ruta del archivo JSON   
 RUTA_CONTADOR = Path(__file__).resolve().parent / "datos" / "contador.json"  # definir ruta del archivo JSON para el contador   
@@ -10,6 +13,7 @@ RUTA_CONTADOR = Path(__file__).resolve().parent / "datos" / "contador.json"  # d
 app = FastAPI()  # instanciar clase
 libros = []  # lista vacía para almacenar libros
 siguiente_id = 1  # variable para asignar id a los libros
+
 
 def guardar_libros():  # función para guardar libros en archivo JSON
     RUTA_ARCHIVO.parent.mkdir(parents=True, exist_ok=True)  # crear carpeta si no existe    
@@ -31,6 +35,10 @@ def cargar_libros():  # función para cargar libros desde archivo JSON
                 siguiente_id = max(libro["id"] for libro in libros) + 1  # asignar siguiente id al máximo id + 1
 
 cargar_libros()  # cargar libros desde archivo JSON al iniciar la aplicación
+
+def normalizar_texto(texto: str):  # función para normalizar texto
+    texto =unicodedata.normalize("NFD", texto.lower())  # normalizar texto
+    return "".join(caracter for caracter in texto if unicodedata.category(caracter)!= "Mn")  # eliminar acentos y caracteres especiales
 
 class LibroEntrada(BaseModel):  # definir modelo de datos para libro de entrada
     titulo: str = Field(
@@ -131,6 +139,19 @@ def crear_libro(
 # for libro in libros: #recorrer lista de libros
 # if libro["id"] == id: #si el id del libro coincide con el id recibido
 # return libro #devolver libro en formato JSON
+
+@app.get("/libros/buscar")  #def buscar_libro(titulo: str):  # función que se ejecuta al acceder a la ruta, recibe un título de libro
+def buscar_libro(texto: str):  # función que se ejecuta al acceder a la ruta, recibe un texto para buscar en título o autor
+    texto_buscado = normalizar_texto(texto)  # normalizar texto buscado 
+
+    resultado = [
+        libro
+        for libro in libros
+        if texto_buscado in normalizar_texto(libro["titulo"])
+        or texto_buscado in normalizar_texto(libro["autor"])
+    ]  # buscar libros que contengan el texto buscado en título o autor
+    
+    return resultado  # devolver libros encontrados en formato JSON
 
 
 @app.get("/libros/{id}")  # definir ruta con parámetro id
